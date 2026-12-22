@@ -54,6 +54,8 @@ public class MainActivity extends AppCompatActivity {
         getSupportFragmentManager().popBackStack(null, FragmentManager.POP_BACK_STACK_INCLUSIVE);
         getSupportFragmentManager()
                 .beginTransaction()
+                // NC4: Hiệu ứng chuyển đổi mềm mại giữa các tab
+                .setCustomAnimations(R.anim.fade_in, R.anim.fade_out)
                 .replace(R.id.fragmentContainer, f)
                 .setReorderingAllowed(true)
                 .commit();

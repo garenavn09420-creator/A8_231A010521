@@ -13,8 +13,9 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
+import androidx.lifecycle.ViewModelProvider;
 
-/** Danh sách tin tức — bấm một tin mở NewsDetailFragment và đẩy vào back stack. */
+/** Danh sách tin tức — tích hợp Fragment Result API, NC2 ViewModel và NC4 animations. */
 public class NewsListFragment extends Fragment {
 
     private static final String TAG = "A8_231A010521/List";
@@ -34,6 +35,7 @@ public class NewsListFragment extends Fragment {
     };
 
     private TextView tvDaDoc;
+    private NewsSharedViewModel viewModel;
 
     @Override
     public void onAttach(@NonNull Context context) {
@@ -62,30 +64,45 @@ public class NewsListFragment extends Fragment {
         tvDaDoc = view.findViewById(R.id.tvDaDoc);
         LinearLayout box = view.findViewById(R.id.boxTin);
 
+        // NC2: Lấy ViewModel dùng chung ở cấp Activity để giữ trạng thái khi chuyển tab & xoay máy
+        viewModel = new ViewModelProvider(requireActivity()).get(NewsSharedViewModel.class);
+
         for (int i = 0; i < TIEU_DE.length; i++) {
             final int viTri = i;
             Button b = new Button(requireContext());
-            b.setText(TIEU_DE[i]);
+            String nhan = viewModel.daDoc(TIEU_DE[i]) ? "✓ " + TIEU_DE[i] : TIEU_DE[i];
+            b.setText(nhan);
             b.setAllCaps(false);
             b.setOnClickListener(v -> moChiTiet(viTri));
             box.addView(b);
         }
 
-        // Lắng nghe kết quả từ NewsDetailFragment với getViewLifecycleOwner() an toàn cho View
+        // Quan sát LiveData từ NC2 ViewModel với getViewLifecycleOwner() để tự cập nhật giao diện
+        viewModel.getTinGanNhat().observe(getViewLifecycleOwner(), tieuDe -> {
+            if (tieuDe != null && !tieuDe.isEmpty()) {
+                Integer soTin = viewModel.getSoTinDaDoc().getValue();
+                int count = soTin != null ? soTin : 1;
+                tvDaDoc.setText(getString(R.string.list_last_read_count, tieuDe, count, TIEU_DE.length));
+            } else {
+                tvDaDoc.setText(R.string.list_none_read);
+            }
+        });
+
+        // Lắng nghe kết quả từ NewsDetailFragment qua Fragment Result API
         getParentFragmentManager().setFragmentResultListener(
                 REQUEST_KEY, getViewLifecycleOwner(),
                 (requestKey, bundle) -> {
                     String tieuDe = bundle.getString(NewsDetailFragment.KEY_TIEU_DE, "");
-                    Log.d(TAG, "Nhận kết quả: đã đọc " + tieuDe);
-                    tvDaDoc.setText(getString(R.string.list_last_read, tieuDe));
+                    Log.d(TAG, "Nhận kết quả (Fragment Result API): đã đọc " + tieuDe);
+                    viewModel.danhDauDaDoc(tieuDe);
                 });
     }
 
     @Override
     public void onDestroyView() {
         super.onDestroyView();
-        tvDaDoc = null; // Tránh giữ tham chiếu View sau onDestroyView
-        Log.d(TAG, "onDestroyView - View bị hủy nhưng Fragment còn trong back stack nếu mở chi tiết");
+        tvDaDoc = null; // Giải phóng tham chiếu View để tránh rò rỉ bộ nhớ
+        Log.d(TAG, "onDestroyView - View bị hủy (Fragment còn sống trong back stack nếu mở chi tiết)");
     }
 
     @Override
@@ -98,6 +115,12 @@ public class NewsListFragment extends Fragment {
         NewsDetailFragment f = NewsDetailFragment.newInstance(TIEU_DE[viTri], NOI_DUNG[viTri]);
         getParentFragmentManager()
                 .beginTransaction()
+                // NC4: Hiệu ứng chuyển Fragment trượt vào / mờ dần và trượt ra khi nhấn Back
+                .setCustomAnimations(
+                        R.anim.slide_in_right,
+                        R.anim.fade_out,
+                        R.anim.fade_in,
+                        R.anim.slide_out_right)
                 .replace(R.id.fragmentContainer, f)
                 .addToBackStack("chi_tiet") // có addToBackStack -> bấm Back quay lại danh sách
                 .setReorderingAllowed(true)

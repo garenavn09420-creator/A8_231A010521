@@ -7,8 +7,9 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
+import androidx.lifecycle.ViewModelProvider;
 
-/** Tab Cá nhân — minh họa cách gọn hơn: truyền layout vào super(R.layout.fragment_profile). */
+/** Tab Cá nhân — truyền layout qua super(...) và quan sát số tin đã đọc từ NC2 ViewModel. */
 public class ProfileFragment extends Fragment {
 
     private static final String KEY_TEN = "key_ten";
@@ -34,5 +35,13 @@ public class ProfileFragment extends Fragment {
         ((TextView) view.findViewById(R.id.tvTen)).setText(args.getString(KEY_TEN));
         ((TextView) view.findViewById(R.id.tvMssv)).setText(
                 getString(R.string.profile_mssv, args.getString(KEY_MSSV)));
+
+        // NC2: Dùng chung ViewModel ở cấp Activity để hiển thị thống kê đồng bộ giữa các tab
+        TextView tvThongKe = view.findViewById(R.id.tvThongKeDoc);
+        NewsSharedViewModel vm = new ViewModelProvider(requireActivity()).get(NewsSharedViewModel.class);
+        vm.getSoTinDaDoc().observe(getViewLifecycleOwner(), count -> {
+            int soTin = count != null ? count : 0;
+            tvThongKe.setText(getString(R.string.profile_read_stats, soTin, NewsListFragment.TIEU_DE.length));
+        });
     }
 }
