@@ -16,8 +16,9 @@ public class NewsSharedViewModel extends ViewModel {
 
     public void danhDauDaDoc(String tieuDe) {
         stateLogic.danhDauDaDoc(tieuDe);
-        tinGanNhatLive.setValue(stateLogic.getTinGanNhat());
+        // Cập nhật soTinDaDocLive trước khi phát sự kiện tinGanNhatLive để Observer luôn đọc đúng số lượng mới
         soTinDaDocLive.setValue(stateLogic.getSoTinDaDoc());
+        tinGanNhatLive.setValue(stateLogic.getTinGanNhat());
     }
 
     public LiveData<String> getTinGanNhat() {

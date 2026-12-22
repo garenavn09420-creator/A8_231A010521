@@ -67,18 +67,21 @@ public class NewsListFragment extends Fragment {
         // NC2: Lấy ViewModel dùng chung ở cấp Activity để giữ trạng thái khi chuyển tab & xoay máy
         viewModel = new ViewModelProvider(requireActivity()).get(NewsSharedViewModel.class);
 
+        Button[] nutTin = new Button[TIEU_DE.length];
         for (int i = 0; i < TIEU_DE.length; i++) {
             final int viTri = i;
             Button b = new Button(requireContext());
-            String nhan = viewModel.daDoc(TIEU_DE[i]) ? "✓ " + TIEU_DE[i] : TIEU_DE[i];
-            b.setText(nhan);
             b.setAllCaps(false);
             b.setOnClickListener(v -> moChiTiet(viTri));
+            nutTin[i] = b;
             box.addView(b);
         }
 
         // Quan sát LiveData từ NC2 ViewModel với getViewLifecycleOwner() để tự cập nhật giao diện
         viewModel.getTinGanNhat().observe(getViewLifecycleOwner(), tieuDe -> {
+            for (int i = 0; i < TIEU_DE.length; i++) {
+                nutTin[i].setText(viewModel.daDoc(TIEU_DE[i]) ? "✓ " + TIEU_DE[i] : TIEU_DE[i]);
+            }
             if (tieuDe != null && !tieuDe.isEmpty()) {
                 Integer soTin = viewModel.getSoTinDaDoc().getValue();
                 int count = soTin != null ? soTin : 1;
